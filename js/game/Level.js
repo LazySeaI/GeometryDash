@@ -23,7 +23,28 @@ export class Level {
         this.groundColor = levelData.groundColor || '#1a3a5c';
         this.length = levelData.length || 2000;
         
+        // Ground configuration
+        this.groundY = 300;
+        this.groundHeight = 200;
+        
         this.loadObjects();
+        this.addContinuousGround();
+    }
+    
+    /**
+     * Add continuous ground collision block
+     */
+    addContinuousGround() {
+        // Add a large ground block for collision
+        const groundBlock = new Block(
+            -100,           // Start before level
+            this.groundY,
+            this.length + 500,  // Extend past level end
+            this.groundHeight,
+            this.groundColor
+        );
+        groundBlock.isGround = true;
+        this.objects.unshift(groundBlock); // Add at beginning so it renders first
     }
     
     /**
@@ -128,6 +149,9 @@ export class Level {
         // Draw background grid effect
         this.drawBackgroundGrid(renderer, camera);
         
+        // Draw continuous ground
+        this.renderGround(renderer, camera);
+        
         // Draw decorations (behind objects)
         for (const deco of this.decorations) {
             if (camera.isVisible(deco.x, deco.y, deco.width, deco.height)) {
@@ -136,13 +160,48 @@ export class Level {
             }
         }
         
-        // Draw objects
+        // Draw objects (except ground block which is rendered separately)
         for (const obj of this.objects) {
+            if (obj.isGround) continue; // Skip ground, already rendered
             if (camera.isVisible(obj.x, obj.y, obj.width, obj.height)) {
                 const screenPos = camera.worldToScreen(obj.x, obj.y);
                 obj.render(renderer, screenPos.x, screenPos.y);
             }
         }
+    }
+    
+    /**
+     * Render continuous ground
+     */
+    renderGround(renderer, camera) {
+        const screenY = this.groundY - camera.y;
+        
+        // Main ground fill
+        renderer.drawRect(0, screenY, renderer.width, this.groundHeight + 100, this.groundColor);
+        
+        // Ground surface highlight
+        const highlightColor = this.lightenColor(this.groundColor, 1.3);
+        renderer.drawRect(0, screenY, renderer.width, 4, highlightColor);
+        
+        // Ground pattern lines
+        renderer.setAlpha(0.2);
+        const lineSpacing = 50;
+        const startX = Math.floor(camera.x / lineSpacing) * lineSpacing;
+        for (let x = startX; x < camera.x + camera.width + lineSpacing; x += lineSpacing) {
+            const screenX = x - camera.x;
+            renderer.drawLine(screenX, screenY, screenX, screenY + this.groundHeight, '#ffffff', 1);
+        }
+        renderer.resetAlpha();
+    }
+    
+    /**
+     * Lighten a hex color
+     */
+    lightenColor(hex, factor) {
+        const r = Math.min(255, Math.floor(parseInt(hex.slice(1, 3), 16) * factor));
+        const g = Math.min(255, Math.floor(parseInt(hex.slice(3, 5), 16) * factor));
+        const b = Math.min(255, Math.floor(parseInt(hex.slice(5, 7), 16) * factor));
+        return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
     }
     
     /**

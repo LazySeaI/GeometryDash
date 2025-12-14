@@ -52,6 +52,10 @@ export class Player {
         this.canUseOrb = false;
         this.lastOrbUsed = null;
         
+        // Double jump
+        this.jumpsRemaining = 2;
+        this.maxJumps = 2;
+        
         // Animation
         this.animTime = 0;
     }
@@ -100,8 +104,10 @@ export class Player {
     updateMode(deltaTime, actionPressed, actionJustPressed) {
         switch (this.mode) {
             case 'cube':
-                if (actionJustPressed && this.grounded) {
+                // Double jump support - can jump if grounded OR has jumps remaining
+                if (actionJustPressed && this.jumpsRemaining > 0) {
                     this.jump();
+                    this.jumpsRemaining--;
                 }
                 break;
             
@@ -249,31 +255,36 @@ export class Player {
             // Skip if no collision
             if (!this.physics.rectCollision(this, obj)) continue;
             
-            // Handle by object type
-            if (obj.constructor.name === 'Block') {
+            // Handle by object type using property detection (more reliable than constructor.name)
+            // Block: has color property but no portalType/padType/orbType
+            if (obj.color !== undefined && obj.portalType === undefined && obj.padType === undefined && obj.orbType === undefined) {
                 const result = this.physics.resolveBlockCollision(this, obj, this.gravityFlipped);
                 if (result.collision === 'wall') {
                     this.die();
                     return;
                 }
             }
-            else if (obj.constructor.name === 'Spike') {
+            // Spike: has glowColor property
+            else if (obj.glowColor !== undefined) {
                 if (this.physics.spikeCollision(this, obj)) {
                     this.die();
                     return;
                 }
             }
-            else if (obj.constructor.name === 'Portal') {
+            // Portal: has portalType property
+            else if (obj.portalType !== undefined) {
                 if (!obj.used) {
                     this.enterPortal(obj);
                 }
             }
-            else if (obj.constructor.name === 'Pad') {
+            // Pad: has padType property
+            else if (obj.padType !== undefined) {
                 if (this.isOnPad(obj)) {
                     this.hitPad(obj);
                 }
             }
-            else if (obj.constructor.name === 'Orb') {
+            // Orb: has orbType property
+            else if (obj.orbType !== undefined) {
                 if (this.physics.orbCollision(this, obj)) {
                     this.canUseOrb = true;
                     if (actionJustPressed && !obj.used) {
@@ -286,7 +297,8 @@ export class Player {
         // Check if standing on ground
         if (!this.grounded) {
             for (const obj of nearbyObjects) {
-                if (obj.constructor.name === 'Block') {
+                // Check for Block (has color, no special type properties)
+                if (obj.color !== undefined && obj.portalType === undefined && obj.padType === undefined && obj.orbType === undefined) {
                     if (!this.gravityFlipped && this.physics.isOnTop(this, obj)) {
                         this.grounded = true;
                         break;
@@ -296,6 +308,11 @@ export class Player {
                     }
                 }
             }
+        }
+        
+        // Reset jumps when grounded
+        if (this.grounded) {
+            this.jumpsRemaining = this.maxJumps;
         }
         
         // Reset orb if not colliding with any
@@ -433,6 +450,7 @@ export class Player {
         this.speedMultiplier = 'normal';
         this.trailParticles = [];
         this.lastOrbUsed = null;
+        this.jumpsRemaining = this.maxJumps;
         this.width = 40;
         this.height = 40;
     }

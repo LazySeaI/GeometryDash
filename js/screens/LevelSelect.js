@@ -80,6 +80,50 @@ export class LevelSelect {
             this.game.audio.playClick();
             this.screenManager.switchTo('mainMenu');
         }
+        
+        // Mouse click on level cards
+        if (input.mouse.justPressed) {
+            const mousePos = input.updateMousePosition(this.game.canvas);
+            this.handleMouseClick(mousePos);
+        }
+    }
+    
+    /**
+     * Handle mouse click on level cards
+     */
+    handleMouseClick(mousePos) {
+        const cardWidth = 300;
+        const cardHeight = 350;
+        const spacing = 50;
+        const centerY = this.game.height / 2;
+        const centerX = this.game.width / 2;
+        
+        for (let i = 0; i < this.levels.length; i++) {
+            const baseX = centerX - cardWidth / 2 + i * (cardWidth + spacing) - this.scrollOffset;
+            
+            // Check if click is within card bounds
+            const scale = i === this.selectedIndex ? 1.1 : 0.9;
+            const scaledWidth = cardWidth * scale;
+            const scaledHeight = cardHeight * scale;
+            
+            const cardLeft = baseX + cardWidth / 2 - scaledWidth / 2;
+            const cardTop = centerY - scaledHeight / 2;
+            
+            if (mousePos.x >= cardLeft && mousePos.x <= cardLeft + scaledWidth &&
+                mousePos.y >= cardTop && mousePos.y <= cardTop + scaledHeight) {
+                
+                if (i === this.selectedIndex) {
+                    // Double click on selected - play level
+                    this.playLevel();
+                } else {
+                    // Select this level
+                    this.selectedIndex = i;
+                    this.updateScrollTarget();
+                    this.game.audio.playClick();
+                }
+                break;
+            }
+        }
     }
     
     /**

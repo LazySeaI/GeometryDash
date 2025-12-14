@@ -123,6 +123,58 @@ export class ResultScreen {
         if (input.isKeyJustPressed('Enter') || input.isKeyJustPressed('Space')) {
             this.selectButton(this.buttons[this.selectedIndex].id);
         }
+        
+        // Mouse hover and click
+        const mousePos = input.updateMousePosition(this.game.canvas);
+        this.updateMouseHover(mousePos);
+        
+        if (input.mouse.justPressed) {
+            this.handleMouseClick(mousePos);
+        }
+    }
+    
+    /**
+     * Update selection based on mouse hover
+     */
+    updateMouseHover(mousePos) {
+        const buttonWidth = 220;
+        const buttonHeight = 50;
+        const startY = this.game.height / 2 + 60;
+        const spacing = 65;
+        
+        for (let i = 0; i < this.buttons.length; i++) {
+            const bx = this.game.width / 2 - buttonWidth / 2;
+            const by = startY + i * spacing;
+            
+            if (mousePos.x >= bx && mousePos.x <= bx + buttonWidth &&
+                mousePos.y >= by && mousePos.y <= by + buttonHeight) {
+                if (this.selectedIndex !== i) {
+                    this.selectedIndex = i;
+                }
+                break;
+            }
+        }
+    }
+    
+    /**
+     * Handle mouse click
+     */
+    handleMouseClick(mousePos) {
+        const buttonWidth = 220;
+        const buttonHeight = 50;
+        const startY = this.game.height / 2 + 60;
+        const spacing = 65;
+        
+        for (let i = 0; i < this.buttons.length; i++) {
+            const bx = this.game.width / 2 - buttonWidth / 2;
+            const by = startY + i * spacing;
+            
+            if (mousePos.x >= bx && mousePos.x <= bx + buttonWidth &&
+                mousePos.y >= by && mousePos.y <= by + buttonHeight) {
+                this.selectButton(this.buttons[i].id);
+                break;
+            }
+        }
     }
     
     /**

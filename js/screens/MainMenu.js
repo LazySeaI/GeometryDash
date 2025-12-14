@@ -116,10 +116,36 @@ export class MainMenu {
             this.selectButton(this.buttons[this.selectedIndex].id);
         }
         
-        // Mouse click detection
+        // Mouse hover and click
+        const mousePos = input.updateMousePosition(this.game.canvas);
+        this.updateMouseHover(mousePos);
+        
         if (input.mouse.justPressed) {
-            const mousePos = input.updateMousePosition(this.game.canvas);
             this.checkButtonClick(mousePos.x, mousePos.y);
+        }
+    }
+    
+    /**
+     * Update selection based on mouse hover
+     */
+    updateMouseHover(mousePos) {
+        const buttonWidth = 250;
+        const buttonHeight = 50;
+        const startY = this.game.height / 2 - 30;
+        const spacing = 70;
+        
+        for (let i = 0; i < this.buttons.length; i++) {
+            const bx = this.game.width / 2 - buttonWidth / 2;
+            const by = startY + i * spacing;
+            
+            if (mousePos.x >= bx && mousePos.x <= bx + buttonWidth &&
+                mousePos.y >= by && mousePos.y <= by + buttonHeight) {
+                if (this.selectedIndex !== i) {
+                    this.selectedIndex = i;
+                    // Don't play sound on hover to avoid spam
+                }
+                break;
+            }
         }
     }
     
